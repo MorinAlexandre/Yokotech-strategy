@@ -6,41 +6,69 @@ class Drug {
   }
 }
 
+class NormalDrugStrategy {
+  update(drug) {
+    this.decreaseEfficiency(drug, 1);
+    drug.useBefore -= 1;
+
+    if (drug.useBefore < 0) {
+      this.decreaseEfficiency(drug, 1);
+    }
+  }
+
+  decreaseEfficiency(drug, amount) {
+    drug.efficiency = Math.max(0, drug.efficiency - amount);
+  }
+}
+
+class OldBottleOfWineStrategy {
+  update(drug) {
+    this.increaseEfficiency(drug, 1);
+    drug.useBefore -= 1;
+
+    if (drug.useBefore < 0) {
+      this.increaseEfficiency(drug, 1);
+    }
+  }
+
+  increaseEfficiency(drug, amount) {
+    drug.efficiency = Math.min(100, drug.efficiency + amount);
+  }
+}
+
+class GrannyRecipeStrategy {
+  update(drug) {
+    // legendary item, no change
+  }
+}
+
+class DrugUpdater {
+  getStrategy(drug) {
+    switch (drug.name) {
+      case "Old bottle of wine":
+        return new OldBottleOfWineStrategy();
+      case "Granny recipe":
+        return new GrannyRecipeStrategy();
+      default:
+        return new NormalDrugStrategy();
+    }
+  }
+
+  update(drug) {
+    const strategy = this.getStrategy(drug);
+    strategy.update(drug);
+  }
+}
+
 class Inventory {
-  constructor(drugs = []) {
+  constructor(drugs = [], drugUpdater = new DrugUpdater()) {
     this.drugs = drugs;
+    this.drugUpdater = drugUpdater;
   }
 
   updateEfficiency() {
     for (const drug of this.drugs) {
-      if (drug.name === "Granny recipe") {
-        continue;
-      }
-
-      if (drug.name === "Old bottle of wine") {
-        if (drug.efficiency < 100) {
-          drug.efficiency += 1;
-        }
-      } else {
-        // NORMAL DRUG
-        if (drug.efficiency > 0) {
-          drug.efficiency -= 1;
-        }
-      }
-
-      drug.useBefore -= 1;
-
-      if (drug.useBefore < 0) {
-        if (drug.name === "Old bottle of wine") {
-          if (drug.efficiency < 100) {
-            drug.efficiency += 1;
-          }
-        } else {
-          if (drug.efficiency > 0) {
-            drug.efficiency -= 1;
-          }
-        }
-      }
+      this.drugUpdater.update(drug);
     }
 
     return this.drugs;
@@ -49,5 +77,9 @@ class Inventory {
 
 module.exports = {
   Drug,
-  Inventory
+  Inventory,
+  DrugUpdater,
+  NormalDrugStrategy,
+  OldBottleOfWineStrategy,
+  GrannyRecipeStrategy,
 };
